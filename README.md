@@ -1,4 +1,4 @@
-# Floor Plan Builder
+# Floor_design_AI
 
 A small React + TypeScript + SVG app for drawing floor plans.
 
