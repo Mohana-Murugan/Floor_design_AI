@@ -4,10 +4,14 @@ A small React + TypeScript + SVG app for drawing floor plans.
 
 ```bash
 npm install
-npm run dev        # start the app
+npm run dev    # start the app
 npm run typecheck  # TypeScript check (strict)
 npm run build      # typecheck + production build
 ```
+
+Set `ROBOFLOW_API_KEY` in your local `.env` file before using room or door
+detection. The Python app also reads this variable from its process environment.
+Keep `.env` private; it is ignored by Git.
 
 ## Modes
 - **Builder**: the plan area shows a grid. Add elements from the left palette, then drag, resize, label, recolor and reorder them.

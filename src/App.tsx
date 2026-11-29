@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import Canvas, { type CanvasHandle, type PlanClick } from './Canvas';
 import { Palette, Properties, Layers, PlanAreaPanel, type Actions } from './Sidebar';
 import type { Mode } from './ElementShape';
@@ -8,6 +8,8 @@ import {
   keepInside, keepGroupInside, minPlanSize, fitPlanSize, fitToArea, shiftInto, DEFAULT_PLAN_SIZE,
   type ElementType, type PlanElement, type PlanSize,
 } from './elements';
+
+import { planFromImage } from './imageImport';
 
 const STORAGE_KEY = 'floor-plan-builder:v1';
 const HISTORY_LIMIT = 100;
@@ -71,6 +73,10 @@ export default function App() {
   const [showGrid, setShowGrid] = useState(true);
   const canvasRef = useRef<CanvasHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const imageRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, size, elements })); } catch { /* ignore */ }
@@ -242,6 +248,39 @@ export default function App() {
     URL.revokeObjectURL(a.href);
   };
 
+  const importFloorImage = async (file: File) => {
+    if (importing) return;
+    setImporting(true);
+    setNotice(null);
+    // Let the "converting" overlay paint before the trace locks the page.
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    try {
+      const plan = await planFromImage(file);
+      replacePlan({ size: plan.size, elements: plan.elements });
+      setNotice(`Imported ${plan.summary}. Drag any shape to adjust the layout. Undo brings the previous plan back.`);
+    } catch (err) {
+      alert(`Could not convert that image: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const importImage = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (file) void importFloorImage(file);
+  };
+
+  const imageFile = (list: FileList | null) => [...(list ?? [])].find((f) => f.type.startsWith('image/'));
+
+  const onStageDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    if (mode !== 'builder') return;
+    const file = imageFile(e.dataTransfer.files);
+    if (file) void importFloorImage(file);
+  };
+
   const importJson = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -286,12 +325,23 @@ export default function App() {
               <button onClick={() => replacePlan({ size: DEFAULT_PLAN_SIZE, elements: samplePlan() })}>Sample</button>
               <button onClick={() => confirm('Clear the whole plan?') && replacePlan({ size, elements: [] })}>Clear</button>
               <button onClick={() => fileRef.current?.click()}>Import</button>
+              <button onClick={() => imageRef.current?.click()} disabled={importing} title="Convert an image into editable shapes on the canvas">
+                {importing ? 'Converting…' : 'Import image'}
+              </button>
             </>
           )}
           <button onClick={exportJson}>Export JSON</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={importJson} />
+          <input ref={imageRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={importImage} />
         </div>
       </header>
+
+      {notice && (
+        <div className="notice">
+          <span>{notice}</span>
+          <button className="icon-btn" onClick={() => setNotice(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
 
       <div className="body">
         {mode === 'builder' && (
@@ -300,7 +350,14 @@ export default function App() {
           </aside>
         )}
 
-        <main className="stage">
+        <main className={`stage${dragOver ? ' dragover' : ''}`}
+          onDragOver={(e) => {
+            if (mode !== 'builder' || ![...e.dataTransfer.types].includes('Files')) return;
+            e.preventDefault();
+            setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={onStageDrop}>
           <Canvas
             ref={canvasRef}
             elements={elements}
@@ -316,6 +373,7 @@ export default function App() {
             onSizeCommit={commitSize}
             onPlanAction={handlePlanAction}
           />
+          {importing && <div className="import-overlay">Detecting rooms and doors, then placing them on the canvas…</div>}
         </main>
 
         {mode === 'builder' && (

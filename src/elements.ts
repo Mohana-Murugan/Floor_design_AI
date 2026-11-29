@@ -11,8 +11,9 @@ export const GRID = 10;
 
 export type ElementType =
   | 'boundary' | 'room' | 'wall' | 'partition' | 'pathway' | 'lawn'
-  | 'seat' | 'table' | 'door' | 'stairs' | 'computer' | 'laptop' | 'speaker'
+  | 'seat' | 'table' | 'door' | 'window' | 'stairs' | 'computer' | 'laptop' | 'speaker'
   | 'floodlight' | 'extinguisher' | 'ac_indoor' | 'ac_outdoor' | 'parking'
+  | 'bed' | 'sofa' | 'counter'
   | 'text';
 
 export type GroupKey = 'structure' | 'feature' | 'annotation';
@@ -122,6 +123,7 @@ export const TYPES: Record<ElementType, TypeDef> = {
   seat: { group: 'feature', simpleShapes: true, iconOnly: true, name: 'Seat', kind: 'area', container: false, rank: 5, color: '#fb8c00', icon: 'M7 3h10v8H7zM5 11h14v3H5zM6 14v7M18 14v7' },
   table: { group: 'feature', simpleShapes: true, name: 'Table', kind: 'area', container: false, rank: 4, color: '#37474f', icon: 'M3 9h18M5 9v10M19 9v10M3 9l2-3h14l2 3' },
   door: { group: 'feature', name: 'Door', kind: 'area', container: false, rank: 5, color: '#9e9e9e', icon: 'M4 20h16M5 20V5M5 5a15 15 0 0 1 15 15' },
+  window: { group: 'feature', name: 'Window', kind: 'area', container: false, rank: 5, color: '#546e7a', icon: 'M4 4h16v16H4zM4 12h16M12 4v16' },
   stairs: { group: 'feature', name: 'Stairs', kind: 'area', container: false, rank: 4, color: '#8e24aa', icon: 'M5 21v-3h3v-3h3v-3h3V9h3V6h3v3L8 21zM3 21h2M1.5 13.5H3L14 2.5h2.5M6.5 10V18M12.5 4V12' },
   computer: { group: 'feature', iconOnly: true, name: 'Computer', kind: 'area', container: false, rank: 6, color: '#1e88e5', icon: 'M2 5h12v10H2zM8 15v3M5 18h6M16 4h6v16h-6zM18 7h2M18 10h2M19 16.5v.01' },
   laptop: { group: 'feature', iconOnly: true, name: 'Laptop', kind: 'area', container: false, rank: 6, color: '#37474f', icon: 'M5 5h14v10H5zM2 19h20l-2-4H4z' },
@@ -133,6 +135,9 @@ export const TYPES: Record<ElementType, TypeDef> = {
   // Annotations
   text: { group: 'annotation', displayOnly: true, name: 'Label', kind: 'area', container: false, rank: 7, color: '#37474f', icon: 'M5 5h14M12 5v14M9 19h6' },
   parking: { group: 'feature', name: 'Parking', kind: 'area', container: false, rank: 2, color: '#1e88e5', icon: 'M5 3h14v18H5zM10 16V8h3a2.5 2.5 0 0 1 0 5h-3' },
+  bed: { group: 'feature', simpleShapes: true, name: 'Bed', kind: 'area', container: false, rank: 4, color: '#6d4c41', icon: 'M3 18v3M21 18v3M3 18V10h18v8M3 10V8h6v2' },
+  sofa: { group: 'feature', simpleShapes: true, name: 'Sofa', kind: 'area', container: false, rank: 4, color: '#5e35b1', icon: 'M4 14V10h2V7h12v3h2v4M4 14h16v5H4M7 19v2M17 19v2' },
+  counter: { group: 'feature', simpleShapes: true, name: 'Counter', kind: 'area', container: false, rank: 4, color: '#6d4c41', icon: 'M2 8h20v9H2zM2 12h20M8 12v5M16 12v5M10 9h4v2h-4z' },
 };
 
 /**
@@ -150,6 +155,7 @@ export const ICON_BOUNDS: Record<ElementType, [number, number, number, number]> 
   seat: [5, 3, 14, 18],
   table: [3, 6, 18, 13],
   door: [4, 5, 16, 15],
+  window: [4, 4, 16, 16],
   stairs: [1.5, 2.5, 18.5, 18.5],
   computer: [2, 4, 20, 16],
   laptop: [2, 5, 20, 14],
@@ -159,6 +165,9 @@ export const ICON_BOUNDS: Record<ElementType, [number, number, number, number]> 
   ac_indoor: [2, 5, 20, 15],
   ac_outdoor: [3, 5, 18, 14],
   parking: [5, 3, 14, 18],
+  bed: [3, 8, 18, 13],
+  sofa: [4, 7, 16, 14],
+  counter: [2, 8, 20, 9],
   text: [5, 5, 14, 14],
 };
 
@@ -176,6 +185,7 @@ const AREA_STYLE: Partial<Record<ElementType, AreaStyle>> = {
   seat: { sw: 1.5, fill: 0.18, rx: 5 },
   table: { sw: 1.5, fill: 0.1, rx: 4 },
   door: { sw: 1.5, fill: 0.05, rx: 0 },
+  window: { sw: 1.5, fill: 0.12, rx: 0 },
   stairs: { sw: 1.5, fill: 0.08, rx: 0 },
   computer: { sw: 1.5, fill: 0.1, rx: 4 },
   laptop: { sw: 1.5, fill: 0.1, rx: 4 },
@@ -185,6 +195,9 @@ const AREA_STYLE: Partial<Record<ElementType, AreaStyle>> = {
   ac_indoor: { sw: 1.5, fill: 0.1, rx: 4 },
   ac_outdoor: { sw: 1.5, fill: 0.1, rx: 2 },
   text: { sw: 1, fill: 0, rx: 0 },
+  bed: { sw: 1.5, fill: 0.12, rx: 2 },
+  sofa: { sw: 1.5, fill: 0.12, rx: 4 },
+  counter: { sw: 1.5, fill: 0.14, rx: 2 },
 };
 
 /** Drawing style for a closed-shape type (lines fall back to a neutral style). */
@@ -198,6 +211,7 @@ const DEFAULT_SIZE: Partial<Record<ElementType, [number, number]>> = {
   parking: [50, 90],
   table: [80, 50],
   door: [40, 40],
+  window: [60, 16],
   stairs: [60, 100],
   computer: [40, 30],
   laptop: [40, 30],
@@ -207,6 +221,9 @@ const DEFAULT_SIZE: Partial<Record<ElementType, [number, number]>> = {
   ac_indoor: [60, 30],
   ac_outdoor: [50, 40],
   text: [120, 30],
+  bed: [90, 50],
+  sofa: [70, 36],
+  counter: [140, 36],
 };
 
 // ---- Display settings ------------------------------------------------------
